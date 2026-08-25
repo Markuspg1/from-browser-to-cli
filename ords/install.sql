@@ -81,14 +81,11 @@ END tempo_parse_duration;
 -- JWT-profile setup (ORDS 22+). For a self-contained live demo with no IdP,
 -- the handlers fall back to the seeded demo user when no principal is present.
 -- Slide 17 covers the real flow; don't ship the fallback.
+-- Assumes the schema is already REST-enabled (it usually is on Autonomous /
+-- APEX workspaces; running ORDS.ENABLE_SCHEMA yourself can raise insufficient
+-- privileges there). If yours isn't: APEX SQL Workshop -> RESTful Services ->
+-- Register Schema, or have a DBA run ORDS_ADMIN.ENABLE_SCHEMA for your schema.
 BEGIN
-  ORDS.ENABLE_SCHEMA(
-    p_enabled             => TRUE,
-    p_schema              => USER,
-    p_url_mapping_type    => 'BASE_PATH',
-    p_url_mapping_pattern => LOWER(USER)
-  );
-
   ORDS.DEFINE_MODULE(
     p_module_name    => 'api.v1',
     p_base_path      => 'api/v1/',
