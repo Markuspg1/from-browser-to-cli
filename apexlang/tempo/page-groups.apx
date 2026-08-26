@@ -5,3 +5,7 @@ pageGroup administration (
 pageGroup timesheets (
     name: Timesheets
 )
+
+pageGroup analytics (
+    name: Analytics
+)

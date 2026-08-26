@@ -62,17 +62,77 @@ list navigation-bar (
 list navigation-menu (
     name: Navigation Menu
 
-    entry timesheets (
-        label: Timesheets
+    entry dashboard (
+        label: Dashboard
         icon {
-            imageIconCssClasses: fa-clock-o
+            imageIconCssClasses: fa-bar-chart
         }
         layout {
             sequence: 10
         }
         link {
             target: {
+                page: 3
+            }
+        }
+    )
+
+    entry timesheets (
+        label: Timesheets
+        icon {
+            imageIconCssClasses: fa-clock-o
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
                 page: 1
+            }
+        }
+    )
+
+    entry projects (
+        label: Projects
+        icon {
+            imageIconCssClasses: fa-briefcase
+        }
+        layout {
+            sequence: 30
+        }
+        link {
+            target: {
+                page: 4
+            }
+        }
+    )
+
+    entry team (
+        label: Team
+        icon {
+            imageIconCssClasses: fa-users
+        }
+        layout {
+            sequence: 40
+        }
+        link {
+            target: {
+                page: 5
+            }
+        }
+    )
+
+    entry calendar (
+        label: Calendar
+        icon {
+            imageIconCssClasses: fa-calendar
+        }
+        layout {
+            sequence: 50
+        }
+        link {
+            target: {
+                page: 6
             }
         }
     )

@@ -1,0 +1,90 @@
+page 6 (
+    name: Calendar
+    alias: CALENDAR
+    title: Calendar
+    pageGroup: @analytics
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+    help {
+        helpText: Time entries laid out on the calendar. Click an entry to open it in the edit drawer; switch to list view for a compact agenda.
+    }
+
+    region breadcrumb (
+        name: Calendar
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region entries-calendar (
+        name: Entries Calendar
+        type: calendar
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select t.entry_id,
+                       p.code || ' - ' || t.minutes || 'm (' || u.display_name || ')' as event_label,
+                       t.entry_date as start_date,
+                       t.entry_date as end_date
+                  from tempo_timesheets t
+                  join tempo_projects p on p.project_id = t.project_id
+                  join tempo_users u on u.user_id = t.user_id
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: BODY
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        settings {
+            displayColumn: EVENT_LABEL
+            startDateColumn: START_DATE
+            endDateColumn: END_DATE
+            pkColumn: ENTRY_ID
+            additionalCalendarViews: [
+                list
+                navigation
+            ]
+            viewEditLink: {
+                page: 2
+                items: {
+                    P2_ENTRY_ID: &ENTRY_ID.
+                }
+            }
+        }
+    )
+
+)

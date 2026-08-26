@@ -8,13 +8,20 @@ compiler until validation passed.
 
 ```
 tempo/
-├── application.apx            the app definition
+├── application.apx            the app definition (Dashboard is the home page)
 ├── pages/
 │   ├── p00001-timesheets.apx  interactive report + Log Time button + close-refresh
-│   └── p00002-timesheet.apx   drawer form (Auto Row DML, LOVs, validations)
-├── shared-components/         LOVs, breadcrumb, navigation, theme
+│   ├── p00002-timesheet.apx   drawer form (Auto Row DML, LOVs, validations)
+│   ├── p00003-dashboard.apx   KPI metric cards + pie/bar/area charts
+│   ├── p00004-projects.apx    per-project analytics report
+│   ├── p00005-team.apx        per-person analytics report (incl. % via CLI)
+│   └── p00006-calendar.apx    entries calendar, click-through to the drawer
+├── shared-components/         LOVs, breadcrumbs, navigation, theme
 └── deployments/default.json   ← put YOUR workspace name here
 ```
+
+Want it to look alive? Run [`../ords/seed-demo-data.sql`](../ords/seed-demo-data.sql)
+after `install.sql` — 6 users, 8 projects, ~450 entries over 90 days.
 
 ## Import it into your own APEX 26.1
 

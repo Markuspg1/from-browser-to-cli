@@ -1,0 +1,337 @@
+page 3 (
+    name: Dashboard
+    alias: DASHBOARD
+    title: Dashboard
+    pageGroup: @analytics
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+    help {
+        helpText: Team time at a glance. The cards summarize recent activity, the charts break hours down by project, person, and day. Data updates as entries are logged in the browser or through the tempo CLI.
+    }
+
+    region breadcrumb (
+        name: Dashboard
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region key-metrics (
+        name: Key Metrics
+        type: themeTemplateComponent/metricCard
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select 1 as ID,
+                       'Hours This Week' as TITLE,
+                       to_char(round(nvl(sum(case when t.entry_date >= trunc(sysdate, 'IW') then t.minutes end), 0) / 60, 1)) as METRIC,
+                       'Since Monday' as META
+                  from tempo_timesheets t
+                union all
+                select 2 as ID,
+                       'Hours This Month' as TITLE,
+                       to_char(round(nvl(sum(case when t.entry_date >= trunc(sysdate, 'MM') then t.minutes end), 0) / 60, 1)) as METRIC,
+                       to_char(sysdate, 'fmMonth') as META
+                  from tempo_timesheets t
+                union all
+                select 3 as ID,
+                       'Entries Today' as TITLE,
+                       to_char(count(case when t.entry_date = trunc(sysdate) then 1 end)) as METRIC,
+                       'All team members' as META
+                  from tempo_timesheets t
+                union all
+                select 4 as ID,
+                       'Logged Via CLI' as TITLE,
+                       to_char(round(100 * avg(case when t.created_via = 'api' then 1 else 0 end))) || '%' as METRIC,
+                       'Last 30 days' as META
+                  from tempo_timesheets t
+                 where t.entry_date > sysdate - 30
+                union all
+                select 5 as ID,
+                       'Active Projects' as TITLE,
+                       to_char(count(*)) as METRIC,
+                       'Across the team' as META
+                  from tempo_projects
+                 where is_active = 'Y'
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: BODY
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            display: report
+        }
+        settings {
+            title: &TITLE.
+            metric: &METRIC.
+            meta: &META.
+            layout: 5Columns
+        }
+
+        column ID (
+            layout {
+                sequence: 10
+            }
+            source {
+                databaseColumn: ID
+                dataType: number
+                primaryKey: true
+            }
+        )
+
+        column TITLE (
+            layout {
+                sequence: 20
+            }
+            source {
+                databaseColumn: TITLE
+                dataType: varchar2
+            }
+        )
+
+        column METRIC (
+            layout {
+                sequence: 30
+            }
+            source {
+                databaseColumn: METRIC
+                dataType: varchar2
+            }
+        )
+
+        column META (
+            layout {
+                sequence: 40
+            }
+            source {
+                databaseColumn: META
+                dataType: varchar2
+            }
+        )
+    )
+
+    region hours-by-project (
+        name: Hours by Project
+        type: chart
+        layout {
+            sequence: 30
+            slot: BODY
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        chart {
+            type: pie
+        }
+        title {
+            title: Hours by Project (30 days)
+        }
+        legend {
+            show: true
+        }
+
+        series hours-by-project (
+            name: Hours by Project
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select p.code as LABEL,
+                           round(sum(t.minutes) / 60, 1) as VALUE
+                      from tempo_timesheets t
+                      join tempo_projects p on p.project_id = t.project_id
+                     where t.entry_date > sysdate - 30
+                     group by p.code
+                     order by 2 desc
+                    ```
+            }
+            columnMapping {
+                label: LABEL
+                value: VALUE
+            }
+            label {
+                show: true
+            }
+        )
+    )
+
+    region hours-by-member (
+        name: Hours by Team Member
+        type: chart
+        layout {
+            sequence: 40
+            slot: BODY
+            startNewRow: false
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        chart {
+            type: bar
+        }
+        title {
+            title: Hours by Team Member (30 days)
+        }
+        legend {
+            show: false
+        }
+
+        series hours-by-member (
+            name: Hours by Team Member
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select u.display_name as LABEL,
+                           round(sum(t.minutes) / 60, 1) as VALUE
+                      from tempo_timesheets t
+                      join tempo_users u on u.user_id = t.user_id
+                     where t.entry_date > sysdate - 30
+                     group by u.display_name
+                     order by 2 desc
+                    ```
+            }
+            columnMapping {
+                label: LABEL
+                value: VALUE
+            }
+        )
+
+        axis x (
+            name: x
+            value {
+            }
+            majorTicks {
+                show: false
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                format: decimal
+                decimalPlaces: 1
+                formatScaling: none
+            }
+            majorTicks {
+                show: true
+            }
+        )
+    )
+
+    region daily-trend (
+        name: Daily Hours Trend
+        type: chart
+        layout {
+            sequence: 50
+            slot: BODY
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        chart {
+            type: area
+        }
+        title {
+            title: Hours per Day (last 30 days)
+        }
+        legend {
+            show: false
+        }
+
+        series daily-trend (
+            name: Hours per Day
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select to_char(t.entry_date, 'MM/DD') as LABEL,
+                           round(sum(t.minutes) / 60, 1) as VALUE
+                      from tempo_timesheets t
+                     where t.entry_date > sysdate - 30
+                     group by t.entry_date
+                     order by t.entry_date
+                    ```
+            }
+            columnMapping {
+                label: LABEL
+                value: VALUE
+            }
+        )
+
+        axis x (
+            name: x
+            value {
+            }
+            majorTicks {
+                show: false
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                format: decimal
+                decimalPlaces: 1
+                formatScaling: none
+            }
+            majorTicks {
+                show: true
+            }
+        )
+    )
+
+)

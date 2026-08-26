@@ -6,7 +6,7 @@ app TEMPO (
     }
     navigation {
         homeUrl: {
-            page: 1
+            page: 3
         }
         loginUrl: {
             page: LOGIN

@@ -1,0 +1,197 @@
+page 4 (
+    name: Projects
+    alias: PROJECTS
+    title: Projects
+    pageGroup: @analytics
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+    help {
+        helpText: Every active project with its logged effort — total hours, entry count, contributors, and the most recent activity. Use the report controls to sort and filter.
+    }
+
+    region breadcrumb (
+        name: Projects
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region project-summary (
+        name: Project Summary
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select p.code,
+                       p.name,
+                       count(t.entry_id) as entries,
+                       round(nvl(sum(t.minutes), 0) / 60, 1) as total_hours,
+                       round(nvl(sum(case when t.entry_date > sysdate - 30 then t.minutes end), 0) / 60, 1) as hours_30d,
+                       count(distinct t.user_id) as contributors,
+                       max(t.entry_date) as last_activity
+                  from tempo_projects p
+                  left join tempo_timesheets t on t.project_id = p.project_id
+                 where p.is_active = 'Y'
+                 group by p.code, p.name
+                 order by total_hours desc
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: BODY
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: project_summary
+        }
+        componentAppearance {
+            showNullValuesAs: -
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        messages {
+            whenNoDataFound: No projects found.
+        }
+        download {
+            formats: [
+                csv
+                html
+            ]
+        }
+
+        column CODE (
+            type: plainText
+            heading {
+                heading: Code
+            }
+            layout {
+                sequence: 10
+            }
+            source {
+                dataType: STRING
+            }
+        )
+
+        column NAME (
+            type: plainText
+            heading {
+                heading: Project
+            }
+            layout {
+                sequence: 20
+            }
+            source {
+                dataType: STRING
+            }
+        )
+
+        column ENTRIES (
+            type: plainText
+            heading {
+                heading: Entries
+                alignment: end
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column TOTAL_HOURS (
+            type: plainText
+            heading {
+                heading: Total Hours
+                alignment: end
+            }
+            layout {
+                sequence: 40
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column HOURS_30D (
+            type: plainText
+            heading {
+                heading: Hours (30d)
+                alignment: end
+            }
+            layout {
+                sequence: 50
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column CONTRIBUTORS (
+            type: plainText
+            heading {
+                heading: Contributors
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column LAST_ACTIVITY (
+            type: plainText
+            heading {
+                heading: Last Activity
+            }
+            layout {
+                sequence: 70
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+            source {
+                dataType: DATE
+            }
+        )
+
+    )
+
+)

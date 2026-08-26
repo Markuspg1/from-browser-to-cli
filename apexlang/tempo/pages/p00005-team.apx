@@ -1,0 +1,196 @@
+page 5 (
+    name: Team
+    alias: TEAM
+    title: Team
+    pageGroup: @analytics
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+    help {
+        helpText: Who is logging what — totals and recent activity per team member, whether the time came in through the browser or the tempo CLI.
+    }
+
+    region breadcrumb (
+        name: Team
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region team-summary (
+        name: Team Summary
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select u.display_name,
+                       u.email,
+                       count(t.entry_id) as entries,
+                       round(nvl(sum(t.minutes), 0) / 60, 1) as total_hours,
+                       round(nvl(sum(case when t.entry_date > sysdate - 30 then t.minutes end), 0) / 60, 1) as hours_30d,
+                       round(100 * nvl(avg(case when t.created_via = 'api' then 1 else 0 end), 0)) as pct_via_cli,
+                       max(t.entry_date) as last_entry
+                  from tempo_users u
+                  left join tempo_timesheets t on t.user_id = u.user_id
+                 group by u.display_name, u.email
+                 order by total_hours desc
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: BODY
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+        }
+        advanced {
+            htmlDomId: team_summary
+        }
+        componentAppearance {
+            showNullValuesAs: -
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        messages {
+            whenNoDataFound: No team members found.
+        }
+        download {
+            formats: [
+                csv
+                html
+            ]
+        }
+
+        column DISPLAY_NAME (
+            type: plainText
+            heading {
+                heading: Team Member
+            }
+            layout {
+                sequence: 10
+            }
+            source {
+                dataType: STRING
+            }
+        )
+
+        column EMAIL (
+            type: plainText
+            heading {
+                heading: Email
+            }
+            layout {
+                sequence: 20
+            }
+            source {
+                dataType: STRING
+            }
+        )
+
+        column ENTRIES (
+            type: plainText
+            heading {
+                heading: Entries
+                alignment: end
+            }
+            layout {
+                sequence: 30
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column TOTAL_HOURS (
+            type: plainText
+            heading {
+                heading: Total Hours
+                alignment: end
+            }
+            layout {
+                sequence: 40
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column HOURS_30D (
+            type: plainText
+            heading {
+                heading: Hours (30d)
+                alignment: end
+            }
+            layout {
+                sequence: 50
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column PCT_VIA_CLI (
+            type: plainText
+            heading {
+                heading: Via CLI %
+                alignment: end
+            }
+            layout {
+                sequence: 60
+                columnAlignment: end
+            }
+            source {
+                dataType: NUMBER
+            }
+        )
+
+        column LAST_ENTRY (
+            type: plainText
+            heading {
+                heading: Last Entry
+            }
+            layout {
+                sequence: 70
+            }
+            appearance {
+                formatMask: DD-MON-YYYY
+            }
+            source {
+                dataType: DATE
+            }
+        )
+
+    )
+
+)
