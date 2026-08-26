@@ -9,7 +9,7 @@
   "scripts": {
     "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/tempo.cjs",
     "dev": "tsx src/index.ts",
-    "sea": "npm run build && bash scripts/build-sea.sh",
+    "sea": "npm run build && node scripts/build-sea.mjs",
     "check": "tsc --noEmit"
   },
   "dependencies": {

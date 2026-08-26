@@ -70,24 +70,27 @@ stand up your own copy below — it takes about 15 minutes on the free tier.
 cd cli
 npm install
 npm run build
+npm link       # puts a global `tempo` command on your PATH — works on macOS, Linux, and Windows
 # macOS / Linux:
 export TEMPO_API_BASE="https://<your-host>/ords/<schema-alias>/api/v1"
 # Windows PowerShell:  $env:TEMPO_API_BASE = "https://<your-host>/ords/<schema-alias>/api/v1"
 # Windows cmd:         set TEMPO_API_BASE=https://<your-host>/ords/<schema-alias>/api/v1
-node dist/tempo.cjs projects
-node dist/tempo.cjs log 1h UTOUG-LIVE "trying the webinar demo"
-node dist/tempo.cjs report --today
+tempo projects
+tempo log 1h UTOUG-LIVE "trying the webinar demo"
+tempo report --today
 ```
 
-Single binary (no Node needed on the target machine):
+Single binary (no Node needed on the target machine — requires an official
+Node.js 22+ build from [nodejs.org](https://nodejs.org), since some
+package-manager builds such as Homebrew's ship with SEA disabled):
 
 ```bash
-npm run sea    # -> dist/tempo
+npm run sea    # -> dist/tempo (dist\tempo.exe on Windows)
 ```
 
 ### 3. The AI part — the fun five minutes
 
-Put the binary (or an alias) on your PATH, open your AI coding agent in that shell, and ask:
+`npm link` above already put `tempo` on your PATH. Open your AI coding agent in a shell where `TEMPO_API_BASE` is set, and ask:
 
 > I just spent an hour trying this demo — log it against the right project.
 
