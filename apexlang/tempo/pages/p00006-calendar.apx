@@ -11,6 +11,7 @@ page 6 (
         cursorFocus: doNotFocusCursor
     }
     security {
+        authentication: public
         pageAccessProtection: argumentsMustHaveChecksum
         formAutoComplete: false
     }

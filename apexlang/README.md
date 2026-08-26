@@ -20,26 +20,38 @@ tempo/
 └── deployments/default.json   ← put YOUR workspace name here
 ```
 
-Want it to look alive? Run [`../ords/seed-demo-data.sql`](../ords/seed-demo-data.sql)
-after `install.sql` — 6 users, 8 projects, ~450 entries over 90 days.
+**The app is self-installing.** Its supporting objects bundle the tables, the seed
+data, the duration-parser function, AND a 90-day demo-data generator (6 users, 8
+projects, ~450 entries) — so a fresh import gives you a fully working, fully
+populated app with zero scripts to run. Every install script is existence-guarded,
+so re-installing over an existing schema is harmless.
 
-## Import it into your own APEX 26.1
+## Import it into your own APEX 26.1 — 3 steps
 
-Requires: APEX 26.1 instance (Autonomous free tier works), SQLcl 26.1.2+, the schema
-objects from `../ords/install.sql` already installed in your parsing schema.
+Requires: an APEX 26.1 workspace (Oracle's free tier works) and nothing else.
+
+1. Zip this `tempo/` folder (or grab the release zip), then in **App Builder →
+   Import** choose the file, set file type **APEXlang**, and import.
+2. When asked about **supporting objects, answer Yes** — that installs the tables,
+   seed, function, and 90 days of demo data into your parsing schema.
+3. Run the app. The dashboard lights up immediately.
+
+Prefer the CLI? With SQLcl 26.1.2+ and a saved connection to your parsing schema:
 
 ```bash
-# 1. point the deployment at your workspace
-#    edit deployments/default.json -> "name": "YOURWORKSPACE"
-
-# 2. check it compiles (works fully offline)
+# check it compiles (works fully offline, no DB needed)
 sql -S /nolog
 SQL> apex validate -input /path/to/apexlang/tempo
 
-# 3. import (connected as your workspace parsing schema, or via App Builder -> Import -> APEXlang)
+# import (edit deployments/default.json -> your workspace name first)
 sql <your-connection>
 SQL> apex import -input /path/to/apexlang/tempo
 ```
+
+The `../ords/install.sql` + `../ords/seed-demo-data.sql` scripts remain as the
+manual/à-la-carte path (they also create the REST module for the `tempo` CLI —
+the app's supporting objects deliberately don't touch ORDS, that part is yours
+to add when you're ready for the CLI half of the story).
 
 ## Why this is in a CLI talk
 

@@ -31,6 +31,18 @@ run a shell command. It's the working version of the blog post
 **The golden rule:** there is no second API. The screens, the CLI, and the AI are all
 customers of the same ORDS module.
 
+## Try it live, right now
+
+The demo runs on a real (free-tier) Autonomous Database, and the read-only pages
+are public — no login:
+
+- **The app**: https://gc91c1b2b46eea1-tempodb2.adb.us-chicago-1.oraclecloudapps.com/ords/r/mpereira/tempo — dashboard, analytics, calendar, all AI-generated
+- **Its API**: `curl https://gc91c1b2b46eea1-tempodb2.adb.us-chicago-1.oraclecloudapps.com/ords/tempo/api/v1/projects`
+
+That API is the same one the `tempo` CLI and the AI agents call. To get the full
+read-write experience (logging entries from your terminal, pointing your AI at it),
+stand up your own copy below — it takes about 15 minutes on the free tier.
+
 ## What's in the box
 
 | Path | What it is |

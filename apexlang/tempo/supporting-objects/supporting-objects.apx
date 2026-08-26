@@ -5,5 +5,209 @@ supportingObject (
     advanced {
         includeInAppExport: true
     }
-)
 
+    installScript tempo-users-table (
+        execution {
+            sequence: 10
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1 from user_tables where table_name = 'TEMPO_USERS'
+                ```
+        }
+        script {
+            type: table
+            content:
+                ```
+                create table tempo_users (
+                  user_id       number generated always as identity primary key,
+                  email         varchar2(320) not null unique,
+                  display_name  varchar2(200) not null
+                )
+                ```
+        }
+    )
+
+    installScript tempo-projects-table (
+        execution {
+            sequence: 20
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1 from user_tables where table_name = 'TEMPO_PROJECTS'
+                ```
+        }
+        script {
+            type: table
+            content:
+                ```
+                create table tempo_projects (
+                  project_id    number generated always as identity primary key,
+                  code          varchar2(30)  not null unique,
+                  name          varchar2(200) not null,
+                  is_active     char(1) default 'Y' not null check (is_active in ('Y','N'))
+                )
+                ```
+        }
+    )
+
+    installScript tempo-timesheets-table (
+        execution {
+            sequence: 30
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1 from user_tables where table_name = 'TEMPO_TIMESHEETS'
+                ```
+        }
+        script {
+            type: table
+            content:
+                ```
+                create table tempo_timesheets (
+                  entry_id      number generated always as identity primary key,
+                  user_id       number not null references tempo_users,
+                  project_id    number not null references tempo_projects,
+                  minutes       number not null check (minutes between 1 and 1440),
+                  description   varchar2(4000),
+                  entry_date    date   default trunc(sysdate) not null,
+                  created_at    timestamp default systimestamp not null,
+                  created_via   varchar2(30) default 'api' not null
+                )
+                ```
+        }
+    )
+
+    installScript tempo-parse-duration (
+        execution {
+            sequence: 40
+        }
+        script {
+            content:
+                ```
+                create or replace function tempo_parse_duration (p_duration in varchar2)
+                  return number
+                is
+                  l_h number := to_number(regexp_substr(p_duration, '(\d+)\s*h', 1, 1, 'i', 1));
+                  l_m number := to_number(regexp_substr(p_duration, '(\d+)\s*m', 1, 1, 'i', 1));
+                begin
+                  if l_h is null and l_m is null then
+                    l_m := to_number(trim(p_duration));
+                  end if;
+                  return nvl(l_h, 0) * 60 + nvl(l_m, 0);
+                exception
+                  when value_error then return null;
+                end tempo_parse_duration;
+                ```
+        }
+    )
+
+    installScript tempo-seed (
+        execution {
+            sequence: 50
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1 from tempo_users
+                ```
+        }
+        script {
+            content:
+                ```
+                begin
+                  insert into tempo_users (email, display_name) values ('demo@markuspg.com', 'Marco Pereira');
+                  insert into tempo_users (email, display_name) values ('ana.lopez@example.com', 'Ana Lopez');
+                  insert into tempo_users (email, display_name) values ('david.chen@example.com', 'David Chen');
+                  insert into tempo_users (email, display_name) values ('sofia.ramirez@example.com', 'Sofia Ramirez');
+                  insert into tempo_users (email, display_name) values ('james.wright@example.com', 'James Wright');
+                  insert into tempo_users (email, display_name) values ('elena.fuentes@example.com', 'Elena Fuentes');
+                  insert into tempo_projects (code, name) values ('UTOUG-LIVE', 'UTOUG Webinar - live demo');
+                  insert into tempo_projects (code, name) values ('APEX-24', 'Internal APEX modernization');
+                  insert into tempo_projects (code, name) values ('CLI-DEMO', 'Tempo CLI development');
+                  insert into tempo_projects (code, name) values ('MOBILE-APP', 'Field service mobile app');
+                  insert into tempo_projects (code, name) values ('DATA-MIG', 'Legacy data migration');
+                  insert into tempo_projects (code, name) values ('SUPPORT', 'Customer support and maintenance');
+                  insert into tempo_projects (code, name) values ('AI-PILOT', 'GenAI pilot program');
+                  insert into tempo_projects (code, name) values ('INFRA', 'Infrastructure and DevOps');
+                  commit;
+                end;
+                ```
+        }
+    )
+
+    installScript tempo-demo-data (
+        execution {
+            sequence: 60
+        }
+        serverSideCondition {
+            type: noRowsReturned
+            sqlQuery:
+                ```sql
+                select 1 from tempo_timesheets
+                ```
+        }
+        script {
+            content:
+                ```
+                declare
+                  type t_num is table of number;
+                  type t_str is table of varchar2(200);
+                  l_users t_num;
+                  l_projects t_num;
+                  l_descs t_str := t_str(
+                    'Sprint planning and backlog grooming','Code review and PR feedback',
+                    'Fixed pagination bug in the orders report','Client sync call and follow-up notes',
+                    'Wrote unit tests for the API layer','Refactored the billing PL/SQL package',
+                    'Updated ORDS endpoints and docs','UI polish on the dashboard',
+                    'Data model changes and migration script','Performance tuning on a slow query',
+                    'Deployment and release notes','Onboarding session with new teammate',
+                    'Documentation pass','Prototyped the new feature flow',
+                    'Bug triage and hotfix','Demo prep and rehearsal');
+                  l_day date;
+                  l_n pls_integer;
+                  l_minutes number;
+                  l_uid number;
+                  l_pid number;
+                  l_desc varchar2(200);
+                  l_ts timestamp;
+                  l_via varchar2(30);
+                begin
+                  select user_id bulk collect into l_users from tempo_users;
+                  select project_id bulk collect into l_projects from tempo_projects where is_active = 'Y';
+                  for d in 0 .. 89 loop
+                    l_day := trunc(sysdate) - d;
+                    for u in 1 .. l_users.count loop
+                      if to_char(l_day, 'DY', 'nls_date_language=english') in ('SAT', 'SUN') then
+                        l_n := case when dbms_random.value < 0.08 then 1 else 0 end;
+                      else
+                        l_n := trunc(dbms_random.value(0, 3.2));
+                      end if;
+                      for i in 1 .. l_n loop
+                        l_minutes := case trunc(dbms_random.value(0, 8))
+                          when 0 then 30 when 1 then 45 when 2 then 60 when 3 then 60
+                          when 4 then 90 when 5 then 120 when 6 then 180 else 240 end;
+                        l_uid  := l_users(u);
+                        l_pid  := l_projects(trunc(dbms_random.value(1, l_projects.count + 0.999)));
+                        l_desc := l_descs(trunc(dbms_random.value(1, l_descs.count + 0.999)));
+                        l_ts   := cast(l_day as timestamp) + numtodsinterval(trunc(dbms_random.value(8, 19)), 'HOUR') + numtodsinterval(trunc(dbms_random.value(0, 60)), 'MINUTE');
+                        l_via  := case when dbms_random.value < 0.38 then 'api' else 'apex' end;
+                        insert into tempo_timesheets (user_id, project_id, minutes, description, entry_date, created_at, created_via)
+                        values (l_uid, l_pid, l_minutes, l_desc, l_day, l_ts, l_via);
+                      end loop;
+                    end loop;
+                  end loop;
+                  commit;
+                end;
+                ```
+        }
+    )
+
+)
