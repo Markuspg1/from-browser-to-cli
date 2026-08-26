@@ -39,9 +39,11 @@ are public — no login:
 - **The app**: https://gc91c1b2b46eea1-tempodb2.adb.us-chicago-1.oraclecloudapps.com/ords/r/mpereira/tempo — dashboard, analytics, calendar, all AI-generated
 - **Its API**: `curl https://gc91c1b2b46eea1-tempodb2.adb.us-chicago-1.oraclecloudapps.com/ords/tempo/api/v1/projects`
 
-That API is the same one the `tempo` CLI and the AI agents call. To get the full
-read-write experience (logging entries from your terminal, pointing your AI at it),
-stand up your own copy below — it takes about 15 minutes on the free tier.
+That API is the same one the `tempo` CLI and the AI agents call — and the CLI
+defaults to it, so a fresh clone works with zero configuration, writes included
+(entries land in the shared demo data, which gets cleaned periodically). To make
+it *yours*, stand up your own copy below — about 15 minutes on the free tier —
+and point `TEMPO_API_BASE` at it.
 
 ## What's in the box
 
@@ -71,6 +73,8 @@ cd cli
 npm install
 npm run build
 npm link       # puts a global `tempo` command on your PATH — works on macOS, Linux, and Windows
+# The CLI defaults to the live demo backend, so it works immediately.
+# Once your own backend is up, point it there instead:
 # macOS / Linux:
 export TEMPO_API_BASE="https://<your-host>/ords/<schema-alias>/api/v1"
 # Windows PowerShell:  $env:TEMPO_API_BASE = "https://<your-host>/ords/<schema-alias>/api/v1"
@@ -90,7 +94,7 @@ npm run sea    # -> dist/tempo (dist\tempo.exe on Windows)
 
 ### 3. The AI part — the fun five minutes
 
-`npm link` above already put `tempo` on your PATH. Open your AI coding agent in a shell where `TEMPO_API_BASE` is set, and ask:
+`npm link` above already put `tempo` on your PATH, and the CLI already knows where the API lives (set `TEMPO_API_BASE` only if you stood up your own backend). Open your AI coding agent and ask:
 
 > I just spent an hour trying this demo — log it against the right project.
 
