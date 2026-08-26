@@ -70,7 +70,10 @@ stand up your own copy below — it takes about 15 minutes on the free tier.
 cd cli
 npm install
 npm run build
+# macOS / Linux:
 export TEMPO_API_BASE="https://<your-host>/ords/<schema-alias>/api/v1"
+# Windows PowerShell:  $env:TEMPO_API_BASE = "https://<your-host>/ords/<schema-alias>/api/v1"
+# Windows cmd:         set TEMPO_API_BASE=https://<your-host>/ords/<schema-alias>/api/v1
 node dist/tempo.cjs projects
 node dist/tempo.cjs log 1h UTOUG-LIVE "trying the webinar demo"
 node dist/tempo.cjs report --today
