@@ -1,0 +1,56 @@
+lov boolean (
+    name: BOOLEAN
+    source {
+        location: staticValues
+    }
+
+    entry false (
+        sequence: 2
+        display: No
+        return: FALSE
+    )
+
+    entry true (
+        sequence: 1
+        display: Yes
+        return: TRUE
+    )
+
+)
+
+lov lov-projects (
+    name: LOV_PROJECTS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select code,
+                   project_id
+              from tempo_projects
+             where is_active = 'Y'
+             order by code
+            ```
+    }
+    columnMapping {
+        return: PROJECT_ID
+        display: CODE
+    }
+)
+
+lov lov-users (
+    name: LOV_USERS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select display_name,
+                   user_id
+              from tempo_users
+             order by display_name
+            ```
+    }
+    columnMapping {
+        return: USER_ID
+        display: DISPLAY_NAME
+    }
+)

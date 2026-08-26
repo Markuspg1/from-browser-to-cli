@@ -37,6 +37,7 @@ customers of the same ORDS module.
 |---|---|
 | [`ords/install.sql`](ords/install.sql) | Tables + seed data + the full ORDS REST module. Rerunnable. |
 | [`cli/`](cli/) | The `tempo` CLI — TypeScript, commander, ~300 lines, `--json` on every read command, Node SEA single-binary build. |
+| [`apexlang/`](apexlang/) | **The APEX app itself, AI-generated as APEXlang** (`.apx` source, APEX 26.1). Point `deployments/default.json` at your workspace and `apex import`. |
 
 ## Run it in 15 minutes
 

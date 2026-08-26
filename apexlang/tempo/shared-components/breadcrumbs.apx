@@ -1,0 +1,17 @@
+breadcrumb breadcrumb (
+    name: Breadcrumb
+
+    entry timesheets (
+        name: Timesheets
+        pageNumber: 1
+        execution {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 1
+            }
+        }
+    )
+
+)
